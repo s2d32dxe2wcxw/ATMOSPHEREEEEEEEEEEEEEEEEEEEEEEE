@@ -1,0 +1,313 @@
+-- // ================================================================= //
+-- // EXPANDED MULTI-ATMOSPHERE CONTROLLER WITH DRAGGABLE GUI
+-- // Styles: Purple | Pink | Red | Green | Blue | Amber | Teal
+-- // Client-side Execution Script for Executors
+-- // ================================================================= //
+
+local Lighting = game:GetService("Lighting")
+local Terrain = workspace:FindFirstChildOfClass("Terrain")
+local CoreGui = game:GetService("CoreGui")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+-- // ================================================================= //
+-- // 1. GUI CREATION & STYLING
+-- // Expanded canvas sizing to seamlessly hold 8 interactive buttons
+-- // ================================================================= //
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "AtmosphereHubGui"
+ScreenGui.ResetOnSpawn = false
+if syn and syn.protect_gui then syn.protect_gui(ScreenGui) end
+ScreenGui.Parent = CoreGui
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 240, 0, 325) -- Expanded vertical space
+MainFrame.Position = UDim2.new(0.5, -120, 0.4, -162)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Parent = ScreenGui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 8)
+MainCorner.Parent = MainFrame
+
+local MainStroke = Instance.new("UIStroke")
+MainStroke.Color = Color3.fromRGB(100, 100, 110)
+MainStroke.Thickness = 1.5
+MainStroke.Parent = MainFrame
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Name = "TitleLabel"
+TitleLabel.Size = UDim2.new(1, 0, 0, 30)
+TitleLabel.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+TitleLabel.Text = "  Atmosphere Controller v2"
+TitleLabel.TextColor3 = Color3.fromRGB(240, 240, 245)
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+TitleLabel.Font = Enum.Font.SourceSansBold
+TitleLabel.TextSize = 14
+TitleLabel.BorderSizePixel = 0
+TitleLabel.Parent = MainFrame
+
+local TitleCorner = Instance.new("UICorner")
+TitleCorner.CornerRadius = UDim.new(0, 8)
+TitleCorner.Parent = TitleLabel
+
+local function createStyleButton(name, text, pos, bg, textCol)
+    local btn = Instance.new("TextButton")
+    btn.Name = name
+    btn.Size = UDim2.new(1, -30, 0, 30)
+    btn.Position = pos
+    btn.BackgroundColor3 = bg
+    btn.Text = text
+    btn.TextColor3 = textCol
+    btn.Font = Enum.Font.SourceSansBold
+    btn.TextSize = 14
+    btn.BorderSizePixel = 0
+    btn.AutoButtonColor = true
+    btn.Parent = MainFrame
+    
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 5)
+    corner.Parent = btn
+    
+    return btn
+end
+
+-- Rendered Stack of Atmosphere Selection Actions
+local PurpleBtn  = createStyleButton("PurpleBtn",  "Abyssal Purple",   UDim2.new(0, 15, 0, 42),  Color3.fromRGB(40, 20, 65),  Color3.fromRGB(220, 190, 255))
+local PinkBtn    = createStyleButton("PinkBtn",    "True Dark Pink",   UDim2.new(0, 15, 0, 77),  Color3.fromRGB(65, 20, 45),  Color3.fromRGB(255, 190, 220))
+local RedBtn     = createStyleButton("RedBtn",     "Crimson Red",      UDim2.new(0, 15, 0, 112), Color3.fromRGB(60, 15, 15),  Color3.fromRGB(255, 190, 190))
+local GreenBtn   = createStyleButton("GreenBtn",   "Emerald Slime",    UDim2.new(0, 15, 0, 147), Color3.fromRGB(15, 50, 25),  Color3.fromRGB(190, 255, 190))
+local BlueBtn    = createStyleButton("BlueBtn",    "Deep Sapphire",    UDim2.new(0, 15, 0, 182), Color3.fromRGB(15, 25, 60),  Color3.fromRGB(190, 210, 255))
+local AmberBtn   = createStyleButton("AmberBtn",   "Midnight Amber",   UDim2.new(0, 15, 0, 217), Color3.fromRGB(55, 35, 15),  Color3.fromRGB(255, 220, 180))
+local TealBtn    = createStyleButton("TealBtn",    "Shadow Teal",      UDim2.new(0, 15, 0, 252), Color3.fromRGB(15, 45, 50),  Color3.fromRGB(190, 255, 240))
+local ResetBtn   = createStyleButton("ResetBtn",   "Remove Atmosphere",UDim2.new(0, 15, 0, 287), Color3.fromRGB(30, 30, 35),  Color3.fromRGB(200, 200, 200))
+
+-- // ================================================================= //
+-- // 2. DRAG FUNCTIONALITY INTERACTION
+-- // Smooth, fluid dragging routine for the GUI frame
+-- // ================================================================= //
+local dragging, dragInput, dragStart, startPos
+
+local function update(input)
+    local delta = input.Position - dragStart
+    local targetPos = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    TweenService:Create(MainFrame, TweenInfo.new(0.08, Enum.EasingStyle.Linear), {Position = targetPos}):Play()
+end
+
+MainFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+        
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+MainFrame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        update(input)
+    end
+end)
+
+-- // ================================================================= //
+-- // 3. CORE LIGHTING ENVIRONMENT PIPELINE
+-- // Handles tearing down and building up the environment models
+-- // ================================================================= //
+
+local function purgeLighting()
+    local wipeClasses = {
+        "Atmosphere", "Sky", "BloomEffect", "BlurEffect", 
+        "SunRaysEffect", "ColorCorrectionEffect", "DepthOfFieldEffect"
+    }
+    for _, child in ipairs(Lighting:GetChildren()) do
+        if table.find(wipeClasses, child.ClassName) then
+            child:Destroy()
+        end
+    end
+    if Terrain then
+        for _, child in ipairs(Terrain:GetChildren()) do
+            if child:IsA("Clouds") then
+                child:Destroy()
+            end
+        end
+    end
+end
+
+local function setupAtmosphere(config)
+    purgeLighting()
+
+    -- Structural Framework
+    Lighting.Ambient = config.Ambient
+    Lighting.OutdoorAmbient = config.OutdoorAmbient
+    Lighting.Brightness = config.Brightness
+    Lighting.ClockTime = config.ClockTime
+    Lighting.GeographicLatitude = config.Latitude
+    Lighting.EnvironmentDiffuseScale = 0.6
+    Lighting.EnvironmentSpecularScale = 0.5
+    Lighting.GlobalShadows = true
+    Lighting.ShadowSoftness = 0.2
+    Lighting.FogEnd = 100000
+
+    local sky = Instance.new("Sky")
+    sky.SunAngularSize = config.SunSize or 0
+    sky.MoonAngularSize = 12
+    sky.StarCount = 3000
+    sky.Parent = Lighting
+
+    if Terrain then
+        local clouds = Instance.new("Clouds")
+        clouds.Color = config.CloudColor
+        clouds.Cover = 0.75
+        clouds.Density = 0.8
+        clouds.Parent = Terrain
+    end
+
+    local atmosphere = Instance.new("Atmosphere")
+    atmosphere.Density = config.Density
+    atmosphere.Offset = 0.15
+    atmosphere.Color = config.AtmosphereColor
+    atmosphere.Decay = config.DecayColor
+    atmosphere.Glare = config.Glare
+    atmosphere.Haze = config.Haze
+    atmosphere.Parent = Lighting
+
+    local cc = Instance.new("ColorCorrectionEffect")
+    cc.Brightness = config.CcBrightness
+    cc.Contrast = config.CcContrast
+    cc.Saturation = config.CcSaturation
+    cc.TintColor = config.CcTint
+    cc.Parent = Lighting
+
+    local bloom = Instance.new("BloomEffect")
+    bloom.Intensity = 0.8
+    bloom.Size = 32
+    bloom.Threshold = 1.1
+    bloom.Parent = Lighting
+
+    local dof = Instance.new("DepthOfFieldEffect")
+    dof.FarIntensity = 0.55
+    dof.FocusDistance = 45
+    dof.InFocusRadius = 25
+    dof.Parent = Lighting
+
+    local sunRays = Instance.new("SunRaysEffect")
+    sunRays.Intensity = config.RaysIntensity
+    sunRays.Spread = 0.7
+    sunRays.Parent = Lighting
+end
+
+-- // ================================================================= //
+-- // 4. CONFIGURATION TRIGGERS
+-- // Action bindings assigning clean parameters to each individual slot
+-- // ================================================================= //
+
+PurpleBtn.MouseButton1Click:Connect(function()
+    TweenService:Create(MainStroke, TweenInfo.new(0.2), {Color = Color3.fromRGB(138, 43, 226)}):Play()
+    setupAtmosphere({
+        Ambient = Color3.fromRGB(25, 10, 45), OutdoorAmbient = Color3.fromRGB(45, 15, 80),
+        Brightness = 1.2, ClockTime = 19.5, Latitude = 45, SunSize = 14,
+        CloudColor = Color3.fromRGB(30, 5, 50), Density = 0.45,
+        AtmosphereColor = Color3.fromRGB(138, 43, 226), DecayColor = Color3.fromRGB(20, 0, 35),
+        Glare = 1.5, Haze = 3.5, CcBrightness = -0.05, CcContrast = 0.25, CcSaturation = 0.40,
+        CcTint = Color3.fromRGB(230, 200, 255), RaysIntensity = 0.15
+    })
+end)
+
+PinkBtn.MouseButton1Click:Connect(function()
+    TweenService:Create(MainStroke, TweenInfo.new(0.2), {Color = Color3.fromRGB(219, 48, 133)}):Play()
+    setupAtmosphere({
+        Ambient = Color3.fromRGB(35, 5, 25), OutdoorAmbient = Color3.fromRGB(55, 10, 40),
+        Brightness = 0.8, ClockTime = 20.5, Latitude = 30, SunSize = 0,
+        CloudColor = Color3.fromRGB(150, 20, 90), Density = 0.48,
+        AtmosphereColor = Color3.fromRGB(219, 48, 133), DecayColor = Color3.fromRGB(25, 2, 15),
+        Glare = 0.5, Haze = 3.5, CcBrightness = -0.05, CcContrast = 0.30, CcSaturation = 0.75,
+        CcTint = Color3.fromRGB(240, 180, 220), RaysIntensity = 0.08
+    })
+end)
+
+RedBtn.MouseButton1Click:Connect(function()
+    TweenService:Create(MainStroke, TweenInfo.new(0.2), {Color = Color3.fromRGB(185, 22, 22)}):Play()
+    setupAtmosphere({
+        Ambient = Color3.fromRGB(35, 8, 8), OutdoorAmbient = Color3.fromRGB(60, 12, 12),
+        Brightness = 0.95, ClockTime = 19.8, Latitude = 35, SunSize = 0,
+        CloudColor = Color3.fromRGB(110, 15, 15), Density = 0.46,
+        AtmosphereColor = Color3.fromRGB(185, 22, 22), DecayColor = Color3.fromRGB(22, 3, 3),
+        Glare = 0.6, Haze = 3.6, CcBrightness = -0.04, CcContrast = 0.28, CcSaturation = 0.70,
+        CcTint = Color3.fromRGB(255, 175, 175), RaysIntensity = 0.1
+    })
+end)
+
+GreenBtn.MouseButton1Click:Connect(function()
+    TweenService:Create(MainStroke, TweenInfo.new(0.2), {Color = Color3.fromRGB(34, 139, 34)}):Play()
+    setupAtmosphere({
+        Ambient = Color3.fromRGB(10, 30, 15), OutdoorAmbient = Color3.fromRGB(20, 55, 30),
+        Brightness = 0.85, ClockTime = 20.0, Latitude = 40, SunSize = 0,
+        CloudColor = Color3.fromRGB(15, 45, 20), Density = 0.47,
+        AtmosphereColor = Color3.fromRGB(34, 150, 60), DecayColor = Color3.fromRGB(2, 20, 5),
+        Glare = 0.4, Haze = 3.4, CcBrightness = -0.05, CcContrast = 0.32, CcSaturation = 0.65,
+        CcTint = Color3.fromRGB(180, 255, 190), RaysIntensity = 0.05
+    })
+end)
+
+BlueBtn.MouseButton1Click:Connect(function()
+    TweenService:Create(MainStroke, TweenInfo.new(0.2), {Color = Color3.fromRGB(30, 144, 255)}):Play()
+    setupAtmosphere({
+        Ambient = Color3.fromRGB(10, 15, 40), OutdoorAmbient = Color3.fromRGB(15, 25, 65),
+        Brightness = 0.9, ClockTime = 21.0, Latitude = 50, SunSize = 0,
+        CloudColor = Color3.fromRGB(10, 20, 50), Density = 0.45,
+        AtmosphereColor = Color3.fromRGB(30, 80, 210), DecayColor = Color3.fromRGB(2, 5, 25),
+        Glare = 0.5, Haze = 3.2, CcBrightness = -0.03, CcContrast = 0.25, CcSaturation = 0.60,
+        CcTint = Color3.fromRGB(180, 210, 255), RaysIntensity = 0.05
+    })
+end)
+
+AmberBtn.MouseButton1Click:Connect(function()
+    TweenService:Create(MainStroke, TweenInfo.new(0.2), {Color = Color3.fromRGB(218, 145, 0)}):Play()
+    setupAtmosphere({
+        Ambient = Color3.fromRGB(30, 20, 10), OutdoorAmbient = Color3.fromRGB(55, 35, 15),
+        Brightness = 0.95, ClockTime = 18.9, Latitude = 25, SunSize = 10,
+        CloudColor = Color3.fromRGB(50, 30, 10), Density = 0.44,
+        AtmosphereColor = Color3.fromRGB(200, 110, 30), DecayColor = Color3.fromRGB(25, 10, 2),
+        Glare = 1.2, Haze = 3.8, CcBrightness = -0.04, CcContrast = 0.26, CcSaturation = 0.55,
+        CcTint = Color3.fromRGB(255, 210, 180), RaysIntensity = 0.12
+    })
+end)
+
+TealBtn.MouseButton1Click:Connect(function()
+    TweenService:Create(MainStroke, TweenInfo.new(0.2), {Color = Color3.fromRGB(0, 139, 139)}):Play()
+    setupAtmosphere({
+        Ambient = Color3.fromRGB(10, 25, 30), OutdoorAmbient = Color3.fromRGB(15, 50, 55),
+        Brightness = 0.85, ClockTime = 19.7, Latitude = 35, SunSize = 0,
+        CloudColor = Color3.fromRGB(15, 40, 45), Density = 0.48,
+        AtmosphereColor = Color3.fromRGB(20, 145, 155), DecayColor = Color3.fromRGB(2, 18, 22),
+        Glare = 0.6, Haze = 3.5, CcBrightness = -0.05, CcContrast = 0.30, CcSaturation = 0.70,
+        CcTint = Color3.fromRGB(180, 245, 235), RaysIntensity = 0.08
+    })
+end)
+
+ResetBtn.MouseButton1Click:Connect(function()
+    TweenService:Create(MainStroke, TweenInfo.new(0.2), {Color = Color3.fromRGB(100, 100, 110)}):Play()
+    purgeLighting()
+    -- Restore engine baseline rendering defaults
+    Lighting.ClockTime = 14
+    Lighting.Brightness = 1
+    Lighting.Ambient = Color3.fromRGB(128, 128, 128)
+    Lighting.OutdoorAmbient = Color3.fromRGB(128, 128, 128)
+end)
+
+print("[EXECUTOR]: V2 Suite Loaded Successfully. 7 Dark Atmospheric Variants Available.")
